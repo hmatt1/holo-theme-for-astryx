@@ -1,0 +1,13 @@
+node_modules/
+dist/
+demo/dist/
+*.tgz
+.impeccable/
+
+# Written by `astryx theme build`
+themes/holo/holo.css
+themes/holo/holo.js
+themes/holo/holo.d.ts
+themes/holo/holo.css.d.ts
+themes/holo/holo.variants.d.ts
+themes/holo/holo.modules/

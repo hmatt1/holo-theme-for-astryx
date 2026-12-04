@@ -1,0 +1,81 @@
+{
+  "name": "@hmatt1/holo-theme-for-astryx",
+  "version": "0.1.0",
+  "description": "A dark, holographic theme for Astryx: spectral rainbow accents and a cosmos foil card.",
+  "license": "MIT",
+  "author": "hmatt1",
+  "keywords": [
+    "astryx",
+    "theme",
+    "design-system",
+    "holographic",
+    "foil",
+    "dark"
+  ],
+  "homepage": "https://github.com/hmatt1/holo-theme-for-astryx#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hmatt1/holo-theme-for-astryx.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hmatt1/holo-theme-for-astryx/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    "./themes/holo": {
+      "types": "./themes/holo/holo.d.ts",
+      "default": "./themes/holo/holo.js"
+    },
+    "./themes/holo.css": {
+      "types": "./themes/holo/holo.css.d.ts",
+      "default": "./themes/holo/holo.css"
+    },
+    "./pointer": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "themes",
+    "dist",
+    "astryx.integration.mjs"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "scripts": {
+    "build": "astryx theme build themes/holo/holoTheme.ts && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit && astryx integration check --strict",
+    "test": "node --experimental-strip-types --test \"test/*.test.ts\"",
+    "verify": "astryx integration verify",
+    "smoke": "node scripts/smoke.mjs",
+    "demo": "npm run build && vite demo",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@astryxdesign/cli": ">=0.6.4",
+    "@astryxdesign/core": "^0.7.18",
+    "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "@astryxdesign/cli": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@astryxdesign/cli": "^0.7.18",
+    "@astryxdesign/core": "^0.7.18",
+    "@stylexjs/stylex": "^0.19.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "happy-dom": "^21.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1"
+  }
+}
