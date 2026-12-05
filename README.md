@@ -4,6 +4,8 @@ A dark, holographic theme for [Astryx](https://astryx.atmeta.com). Deep-space
 surfaces, a visible-spectrum rainbow on primary buttons, progress bars and
 selected tabs, and a `holo` card whose cosmos foil follows the pointer.
 
+**[Try the demo](https://hmatt1.github.io/holo-theme-for-astryx/)**
+
 ![The demo app: holo cards, buttons, inputs and progress bars](docs/demo.png)
 
 ## Install
@@ -98,7 +100,7 @@ export const myTheme = defineTheme({
 
 ```bash
 npm install
-npm run demo       # build the theme and open the demo app
+npm run demo       # build the theme and open the demo app locally
 npm run build      # write the theme's CSS and JS, and dist/
 npm run typecheck
 npm test
@@ -107,6 +109,8 @@ npm run verify     # check the package the way npm will publish it
 
 On Windows, `npm run verify` fails with `Cannot connect to C:` when Git's `tar`
 comes before Windows' own on your `PATH`. Put `C:WindowsSystem32` first.
+
+Every push to `main` rebuilds the [demo site](https://hmatt1.github.io/holo-theme-for-astryx/).
 
 To release, run `npm version patch` (or `minor`) and `git push --follow-tags`.
 The tag starts the publish workflow, which tests the packed theme in a new app
