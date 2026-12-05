@@ -1,6 +1,6 @@
 import {themePalette} from '@astryxdesign/core/palette';
 import {defineTheme, type TokenValue} from '@astryxdesign/core/theme';
-import {COSMOS_SIZE, cosmosTile} from './cosmos';
+import {COSMOS_SIZE, cosmosTile, grainTile} from './cosmos';
 import {
   cap,
   gradient,
@@ -85,7 +85,7 @@ const progressRainbow = repeating(
 // on the foil readable wherever the light falls.
 const foilRainbow = repeating(
   '112deg',
-  soften(loopStops(9, 0.2), '#ece6ff', 0.12).map(stop => cap(stop, 0.42)),
+  soften(loopStops(9, 0.2), '#ece6ff', 0.12).map(stop => cap(stop, 0.4)),
   34,
   '%',
 );
@@ -140,10 +140,10 @@ export const holoTheme = defineTheme({
         overflow: 'clip',
         border: '1px solid transparent',
         backgroundColor: FOIL_BASE,
-        backgroundImage: `${cosmosTile()}, ${layer(FOIL_BASE)}, ${edgeRainbow}`,
-        backgroundSize: `${COSMOS_SIZE}, auto, auto`,
-        backgroundOrigin: 'padding-box, padding-box, border-box',
-        backgroundClip: 'padding-box, padding-box, border-box',
+        backgroundImage: `${cosmosTile()}, ${grainTile()}, ${layer(FOIL_BASE)}, ${edgeRainbow}`,
+        backgroundSize: `${COSMOS_SIZE}, 128px 128px, auto, auto`,
+        backgroundOrigin: 'padding-box, padding-box, padding-box, border-box',
+        backgroundClip: 'padding-box, padding-box, padding-box, border-box',
         '--color-text-primary': '#ffffff',
         '--color-text-secondary': '#e6e3f8',
         '::before': {

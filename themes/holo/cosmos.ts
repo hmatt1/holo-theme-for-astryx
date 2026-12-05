@@ -100,10 +100,25 @@ export function cosmosSvg(seed = 400700): string {
 
 export const COSMOS_SIZE = `${SIZE}px ${SIZE}px`;
 
+const toUrl = (svg: string) =>
+  `url("data:image/svg+xml,${svg
+    .replaceAll('"', "'")
+    .replace(/[#%<>]/g, character => encodeURIComponent(character))}")`;
+
 /** The tile as a CSS `url()`. */
 export function cosmosTile(seed?: number): string {
-  const encoded = cosmosSvg(seed)
-    .replaceAll('"', "'")
-    .replace(/[#%<>]/g, character => encodeURIComponent(character));
-  return `url("data:image/svg+xml,${encoded}")`;
+  return toUrl(cosmosSvg(seed));
+}
+
+/**
+ * Fine white grain. The foil blends dark colours, which leaves too few shades
+ * for a smooth gradient and shows as streaks. Grain breaks the steps up.
+ */
+export function grainTile(): string {
+  return toUrl(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">' +
+      '<filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" stitchTiles="stitch"/>' +
+      '<feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .09 0 0 0 0"/></filter>' +
+      '<rect width="128" height="128" filter="url(#g)"/></svg>',
+  );
 }
