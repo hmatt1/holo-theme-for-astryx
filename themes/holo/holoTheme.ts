@@ -1,6 +1,6 @@
 import {themePalette} from '@astryxdesign/core/palette';
 import {defineTheme, type TokenValue} from '@astryxdesign/core/theme';
-import {COSMOS_SIZE, cosmosTile, grainTile} from './cosmos';
+import {COSMOS_SIZE, cosmosTile, NEBULA_SIZE, nebulaTile} from './cosmos';
 import {
   cap,
   gradient,
@@ -18,9 +18,10 @@ export const colorModes = ['dark'] as const;
 /** Near-black violet, used for labels that sit on the rainbow. */
 const INK = '#0d0a1f';
 const DEEP = '#0b0918';
-// Grey-violet rather than black, so the foil tints the whole card and not just
-// the stars. The multiplied layer brings it back down to a dark surface.
-const FOIL_BASE = '#35314e';
+// Empty space on the foil. Not black, so the foil tints the whole card and not
+// just the stars. Any lighter and the clouds on it would pass mid grey: see
+// FOIL_LUMINANCE. A test checks this.
+const FOIL_BASE = '#343246';
 
 const palette = themePalette({accent: '#b7a6ff', neutral: '#6a6694'});
 
@@ -71,24 +72,48 @@ const labelRainbow = gradient(
   soften(spectrumStops(9, 0.42), '#ece6ff', 0.38),
 );
 const lineRainbow = gradient('90deg', spectrumStops(9, 0.2));
-const edgeRainbow = gradient(
-  '135deg',
-  soften(loopStops(8, 0.12), '#1b1830', 0.35),
-);
 const progressRainbow = repeating(
   '90deg',
   soften(loopStops(8, 0.24), '#ece6ff', 0.18),
   520,
   'px',
 );
-// Green and yellow are far brighter than blue and red. Capping them keeps text
-// on the foil readable wherever the light falls.
+// The foil's colours, cool then warm. A full rainbow would pass through green
+// and yellow, which turn murky on a surface dark enough to read text on.
+const MAGENTA = '#e23dd0';
+const FOIL_COLORS = [
+  '#8a5cff', // violet
+  '#3d6bff', // blue
+  '#12b8e6', // cyan
+  '#3d6bff',
+  '#8a5cff',
+  MAGENTA,
+  '#ff3db5', // pink
+  MAGENTA,
+  '#8a5cff',
+];
+// The card's edge is the same foil, seen at full brightness.
+const edgeRainbow = gradient('135deg', FOIL_COLORS.map(parseHex));
+// The foil overlays the artwork: up to mid grey the artwork only darkens the
+// foil's colour, so text reads on any colour that stays under this luminance.
+// (#e6e3f8 needs 0.135 for 4.5:1.) Only the centres of the stars and glints
+// go above it.
+const FOIL_LUMINANCE = 0.12;
+const FOIL_PERIOD = 46;
+// Starts the cycle where it puts magenta, the colour that glows the most for
+// its luminance, at the middle of the foil: under the light.
 const foilRainbow = repeating(
   '112deg',
-  soften(loopStops(9, 0.2), '#ece6ff', 0.12).map(stop => cap(stop, 0.4)),
-  34,
+  FOIL_COLORS.map(color => cap(parseHex(color), FOIL_LUMINANCE)),
+  FOIL_PERIOD,
   '%',
+  50 - (FOIL_PERIOD * FOIL_COLORS.indexOf(MAGENTA)) / (FOIL_COLORS.length - 1),
 );
+// Light falls on the middle of the foil, which the pointer helper keeps under
+// the pointer, and fades to shadow around it. The shadow stays light enough
+// for the far side of the card to keep its stars.
+const SHADE = '6 4 20';
+const foilLight = `radial-gradient(closest-side, transparent 8%, rgb(${SHADE} / 0.2) 34%, rgb(${SHADE} / 0.5) 64%, rgb(${SHADE} / 0.72))`;
 
 const layer = (color: string) => `linear-gradient(${color}, ${color})`;
 
@@ -124,6 +149,8 @@ export const holoTheme = defineTheme({
     // How far the foil slides, as a share of its own size. The foil is twice
     // the card's size, so 25% carries its centre to the card's edge.
     '--holo-travel': '25%',
+    // The foil is what darkens the clouds enough for text. Below about half,
+    // they no longer give it 4.5:1.
     '--holo-foil-opacity': '1',
   },
 
@@ -131,8 +158,9 @@ export const holoTheme = defineTheme({
     ...readableText,
     card: {
       ...readableText.card,
-      // The card paints its own stars, and the ::before layer multiplies a
-      // moving rainbow into them, so the colours slide while the stars stay.
+      // The card paints stars and clouds in white on a dark base. The
+      // ::before layer overlays a moving rainbow, lit around the pointer, so
+      // the light and colours slide while the stars stay.
       // ::after and box-shadow belong to Core (hover, elevation, selection).
       'variant:holo': {
         position: 'relative',
@@ -140,8 +168,8 @@ export const holoTheme = defineTheme({
         overflow: 'clip',
         border: '1px solid transparent',
         backgroundColor: FOIL_BASE,
-        backgroundImage: `${cosmosTile()}, ${grainTile()}, ${layer(FOIL_BASE)}, ${edgeRainbow}`,
-        backgroundSize: `${COSMOS_SIZE}, 128px 128px, auto, auto`,
+        backgroundImage: `${cosmosTile()}, ${nebulaTile()}, ${layer(FOIL_BASE)}, ${edgeRainbow}`,
+        backgroundSize: `${COSMOS_SIZE}, ${NEBULA_SIZE}, auto, auto`,
         backgroundOrigin: 'padding-box, padding-box, padding-box, border-box',
         backgroundClip: 'padding-box, padding-box, padding-box, border-box',
         '--color-text-primary': '#ffffff',
@@ -149,15 +177,19 @@ export const holoTheme = defineTheme({
         '::before': {
           content: '""',
           position: 'absolute',
-          inset: '-50%',
+          // Twice the card's size, and a little over, so that at full travel
+          // its edge is still outside the card.
+          inset: 'calc(-50% - 2px)',
           zIndex: '-1',
           pointerEvents: 'none',
-          backgroundImage: `radial-gradient(closest-side, transparent 8%, rgb(6 4 20 / 0.66) 90%), ${foilRainbow}`,
-          mixBlendMode: 'multiply',
+          backgroundImage: `${foilLight}, ${foilRainbow}`,
+          mixBlendMode: 'overlay',
           opacity: 'var(--holo-foil-opacity)',
           transform:
             'translate(calc(var(--holo-x, -0.35) * var(--holo-travel)), calc(var(--holo-y, -0.4) * var(--holo-travel)))',
-          transition: 'transform 500ms cubic-bezier(0.16, 1, 0.3, 1)',
+          // The pointer helper shortens this, so the light keeps up with it.
+          transition:
+            'transform var(--holo-duration, 700ms) cubic-bezier(0.16, 1, 0.3, 1)',
         },
         // Without the pointer helper, hovering still sweeps the foil across.
         ':hover::before': {

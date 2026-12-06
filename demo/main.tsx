@@ -27,7 +27,7 @@ const USAGE = `import {Card} from '@astryxdesign/core/Card';
 import {useHoloPointer} from '@hmatt1/holo-theme-for-astryx/pointer';
 
 function App() {
-  useHoloPointer(); // once, anywhere: the foil follows the pointer
+  useHoloPointer(); // once, anywhere: the light follows the pointer
   return <Card variant="holo">…</Card>;
 }`;
 
@@ -97,7 +97,7 @@ function Demo() {
           <Text type="large" color="secondary" as="p">
             Deep-space surfaces, a visible-spectrum rainbow for actions and
             progress, and a cosmos foil card that catches the light as your
-            pointer moves.
+            pointer moves or the page scrolls.
           </Text>
           <div className="row">
             <Button variant="primary" label="Install" href="#install" />
@@ -110,8 +110,8 @@ function Demo() {
             <div className="card-body feature">
               <Heading level={2}>Spiral galaxy</Heading>
               <Text color="secondary" as="p">
-                Move your pointer across the card. The stars stay put while the
-                colours sweep through them.
+                Move your pointer across the card, or scroll it past on a
+                phone. The stars stay put while the light sweeps through them.
               </Text>
             </div>
           </Card>

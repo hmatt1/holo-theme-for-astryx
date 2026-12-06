@@ -131,17 +131,18 @@ export function gradient(angle: string, stops: readonly Rgb[]): string {
   return `linear-gradient(${angle}, ${stops.map(toHex).join(', ')})`;
 }
 
-/** A repeating gradient whose full cycle is `period` long. */
+/** A repeating gradient whose full cycle is `period` long, from `start`. */
 export function repeating(
   angle: string,
   stops: readonly Rgb[],
   period: number,
   unit: 'px' | '%',
+  start = 0,
 ): string {
   const last = stops.length - 1;
   const list = stops.map(
     (stop, index) =>
-      `${toHex(stop)} ${Number(((period * index) / last).toFixed(2))}${unit}`,
+      `${toHex(stop)} ${Number((start + (period * index) / last).toFixed(2))}${unit}`,
   );
   return `repeating-linear-gradient(${angle}, ${list.join(', ')})`;
 }

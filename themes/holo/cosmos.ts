@@ -1,10 +1,24 @@
 /**
- * An original star-and-nebula tile, drawn from a seed so every build produces
- * the same artwork. Shapes are white with varying opacity: the foil layer in
- * the theme multiplies the rainbow into them.
+ * Original star and nebula artwork, drawn from a seed so every build produces
+ * the same picture. Both tiles are white with varying opacity: the foil layer
+ * in the theme gives them their colour.
+ *
+ * The two tiles are drawn at different sizes, so a card rarely shows the same
+ * stars over the same clouds twice.
  */
 
-const SIZE = 280;
+// The tiles' edges, in pixels.
+const STAR_TILE = 720;
+const NEBULA_TILE = 560;
+// The nebula is drawn larger than its tile, and by a different amount each
+// way, so the two tiles fall out of step in both directions. Its noise is
+// squeezed by the same amounts, so it comes out even.
+const STRETCH = [1.6, 1.25];
+/**
+ * The most opaque the far layer gets. On the theme's FOIL_BASE it has to stay
+ * under mid grey: see FOIL_LUMINANCE there.
+ */
+export const NEBULA_PEAK = 0.31;
 
 /** mulberry32: a small seeded random generator. */
 function random(seed: number): () => number {
@@ -28,97 +42,131 @@ function wrapped(
 ): string {
   const offsets = (at: number) => [
     0,
-    ...(at < reach ? [SIZE] : []),
-    ...(at > SIZE - reach ? [-SIZE] : []),
+    ...(at < reach ? [STAR_TILE] : []),
+    ...(at > STAR_TILE - reach ? [-STAR_TILE] : []),
   ];
   return offsets(x)
-    .flatMap(dx => offsets(y).map(dy => draw(round(x + dx), round(y + dy))))
+    .flatMap(dx =>
+      offsets(y).map(dy => draw(Math.round(x + dx), Math.round(y + dy))),
+    )
     .join('');
 }
 
-/** A four-pointed glint. */
+/** A four-pointed glint: thin rays that curve in to the centre. */
 function glint(x: number, y: number, r: number): string {
-  const w = round(r * 0.14);
-  const n = round(r);
-  return `M${x} ${round(y - n)}l${w} ${round(n - w)} ${round(n - w)} ${w} ${round(w - n)} ${w} ${-w} ${round(n - w)} ${-w} ${round(w - n)} ${round(w - n)} ${-w} ${round(n - w)} ${-w}z`;
+  const ray = (dx: number, dy: number) =>
+    `C${x} ${y} ${x} ${y} ${round(x + dx)} ${round(y + dy)}`;
+  // Upright rays are longer than level ones, as on a lens.
+  const w = round(r * 0.6);
+  return `M${x} ${round(y - r)}${ray(w, 0)}${ray(0, r)}${ray(-w, 0)}${ray(0, -r)}z`;
 }
 
+/**
+ * The near layer: stars with a white point and a soft halo, and a few
+ * glints. The halo falls off fast, so only a pixel or two at each centre is
+ * bright enough to matter for text on top.
+ */
 export function cosmosSvg(seed = 400700): string {
   const next = random(seed);
   const between = (low: number, high: number) => low + (high - low) * next();
-
-  let clouds = '';
-  for (let i = 0; i < 5; i++) {
-    const r = round(between(45, 85));
-    clouds += wrapped(
-      between(0, SIZE),
-      between(0, SIZE),
-      r,
-      (x, y) => `<circle cx="${x}" cy="${y}" r="${r}"/>`,
-    );
-  }
-
-  // Orbs gather along a drifting diagonal band, like a galaxy seen edge on.
-  let orbs = '';
-  for (let i = 0; i < 34; i++) {
-    const along = between(0, SIZE);
-    const drift = (next() + next() + next() - 1.5) * 95;
-    const x = (along + SIZE) % SIZE;
-    const y = (along + drift + 2 * SIZE) % SIZE;
-    const r = round(1.5 + 13 * next() ** 2.6);
-    const opacity = Number(between(0.12, 0.34).toFixed(2));
-    orbs += wrapped(
+  const star = (x: number, y: number, r: number, opacity: number) =>
+    wrapped(
       x,
       y,
       r,
       (cx, cy) =>
-        `<circle cx="${cx}" cy="${cy}" r="${r}" opacity="${opacity}"/>`,
+        `<circle cx="${cx}" cy="${cy}" r="${round(r)}" opacity="${opacity.toFixed(1).replace(/^0/, '')}"/>`,
     );
-  }
 
-  let dust = '';
-  for (let i = 0; i < 70; i++) {
-    const r = round(between(0.4, 1.1));
-    dust += `<circle cx="${round(between(2, SIZE - 2))}" cy="${round(between(2, SIZE - 2))}" r="${r}"/>`;
+  // Mostly small stars, and a rare big one. A small star's halo is too faint
+  // to see on its own, so each star also gets a point one pixel wide.
+  let stars = '';
+  let points = '';
+  for (let i = 0; i < 100; i++) {
+    const x = between(0, STAR_TILE);
+    const y = between(0, STAR_TILE);
+    stars += star(x, y, 3 + 12 * next() ** 3, between(0.4, 0.95));
+    points += `M${Math.round(x)} ${Math.round(y)}h0`;
   }
 
   let glints = '';
-  for (let i = 0; i < 7; i++) {
-    const r = between(4, 9);
-    glints += wrapped(between(0, SIZE), between(0, SIZE), r, (x, y) =>
-      glint(x, y, r),
-    );
+  // One glint to each cell of a 2 by 3 grid, so no two sit side by side. The
+  // columns leave a gap where the edge of a phone-sized card falls, which
+  // would cut a glint in half.
+  for (let i = 0; i < 6; i++) {
+    const x = i % 2 ? between(420, 690) : between(40, 235);
+    const y = (Math.floor(i / 2) + between(0.15, 0.85)) * (STAR_TILE / 3);
+    const r = between(12, 24);
+    glints += wrapped(x, y, r, (cx, cy) => glint(cx, cy, round(r)));
+    stars += star(x, y, r * 0.38, 1);
   }
 
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" fill="#fff">` +
-    `<radialGradient id="c"><stop stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
-    `<g fill="url(#c)">${clouds}</g>${orbs}` +
-    `<g opacity=".5">${dust}<path d="${glints}"/></g></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${STAR_TILE}" height="${STAR_TILE}">` +
+    `<radialGradient id="s">` +
+    `<stop stop-color="#fff"/>` +
+    `<stop offset=".035" stop-color="#fff" stop-opacity=".7"/>` +
+    `<stop offset=".1" stop-color="#fff" stop-opacity=".2"/>` +
+    `<stop offset=".2" stop-color="#fff" stop-opacity=".07"/>` +
+    `<stop offset=".5" stop-color="#fff" stop-opacity=".03"/>` +
+    `<stop offset="1" stop-color="#fff" stop-opacity="0"/>` +
+    `</radialGradient>` +
+    `<path fill="#fff" opacity=".4" d="${glints}"/>` +
+    `<g fill="url(#s)">${stars}</g>` +
+    `<path stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75" d="${points}"/></svg>`
   );
 }
 
-export const COSMOS_SIZE = `${SIZE}px ${SIZE}px`;
+/**
+ * The far layer, made from noise rather than shapes: clouds with wisps and
+ * gaps, and a dusting of faint stars. Noise costs almost no markup, and the
+ * browser draws it once per tile.
+ */
+export function nebulaSvg(seed = 7): string {
+  const shoulder = (share: number) => Number((NEBULA_PEAK * share).toFixed(2));
+  const filter = (id: string, content: string) =>
+    `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">${content}</filter>`;
+  // Each layer is noise turned into opacity: `gain` times the noise, less
+  // `cut`. A high cut leaves only the peaks, which is what makes stars of it.
+  const layer = (
+    id: string,
+    frequency: number,
+    octaves: number,
+    gain: number,
+    cut: number,
+    opacity: number,
+  ) =>
+    filter(
+      id,
+      `<feTurbulence type="fractalNoise" baseFrequency="${STRETCH.map(by => Number((frequency * by).toFixed(5))).join(' ')}" numOctaves="${octaves}" seed="${seed}" stitchTiles="stitch"/>` +
+        `<feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 ${gain} 0 0 0 ${-cut}"/>`,
+    ) +
+    `<rect width="100%" height="100%" opacity="${opacity}" filter="url(#${id})"/>`;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${NEBULA_TILE}" height="${NEBULA_TILE}">` +
+    // Dust over a cloud must not add up to more than NEBULA_PEAK, so the
+    // layers' sum rolls off to it. A hard limit would flatten the clouds.
+    filter(
+      'm',
+      `<feComponentTransfer><feFuncA type="table" tableValues="0 ${shoulder(0.55)} ${shoulder(0.84)} ${NEBULA_PEAK}"/></feComponentTransfer>`,
+    ) +
+    `<g filter="url(#m)">` +
+    layer('c', 0.005, 5, 2.6, 1, 1) +
+    layer('d', 0.45, 2, 14, 10.9, 1) +
+    `</g></svg>`
+  );
+}
+
+export const COSMOS_SIZE = `${STAR_TILE}px ${STAR_TILE}px`;
+export const NEBULA_SIZE = STRETCH.map(by => `${NEBULA_TILE * by}px`).join(' ');
 
 const toUrl = (svg: string) =>
   `url("data:image/svg+xml,${svg
     .replaceAll('"', "'")
     .replace(/[#%<>]/g, character => encodeURIComponent(character))}")`;
 
-/** The tile as a CSS `url()`. */
-export function cosmosTile(seed?: number): string {
-  return toUrl(cosmosSvg(seed));
-}
+/** The star tile as a CSS `url()`. */
+export const cosmosTile = (): string => toUrl(cosmosSvg());
 
-/**
- * Fine white grain. The foil blends dark colours, which leaves too few shades
- * for a smooth gradient and shows as streaks. Grain breaks the steps up.
- */
-export function grainTile(): string {
-  return toUrl(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">' +
-      '<filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" stitchTiles="stitch"/>' +
-      '<feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .09 0 0 0 0"/></filter>' +
-      '<rect width="128" height="128" filter="url(#g)"/></svg>',
-  );
-}
+/** The nebula tile as a CSS `url()`. */
+export const nebulaTile = (): string => toUrl(nebulaSvg());

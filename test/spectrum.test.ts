@@ -1,10 +1,21 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {contrast, mix, parseHex, type Rgb, spectral} from '../themes/holo/spectrum.ts';
-import {cosmosSvg, cosmosTile} from '../themes/holo/cosmos.ts';
+import {
+  cosmosSvg,
+  cosmosTile,
+  NEBULA_PEAK,
+  nebulaSvg,
+  nebulaTile,
+} from '../themes/holo/cosmos.ts';
 import {holoTheme} from '../themes/holo/holo.js';
 
 const primary = holoTheme.components?.button?.['variant:primary'] as Record<
+  string,
+  string | Record<string, string>
+>;
+
+const holoCard = holoTheme.components?.card?.['variant:holo'] as Record<
   string,
   string | Record<string, string>
 >;
@@ -31,8 +42,28 @@ test('primary button labels have 4.5:1 contrast along the whole gradient', () =>
   }
 });
 
-test('the star tile is the same on every build and stays small', () => {
+test('card text has 4.5:1 contrast on every colour of the foil', () => {
+  const text = parseHex(holoCard['--color-text-secondary'] as string);
+  const foil = (holoCard['::before'] as Record<string, string>).backgroundImage;
+  const stops = hexes(foil);
+  assert.ok(stops.length > 5);
+  for (const stop of stops) {
+    const ratio = contrast(text, stop);
+    assert.ok(ratio >= 4.5, `${ratio.toFixed(2)}`);
+  }
+});
+
+test('the clouds only darken the foil', () => {
+  // Overlay darkens wherever the surface under it is below mid grey. The
+  // brightest cloud, on the card's base colour, has to stay there.
+  const base = Math.max(...parseHex(holoCard.backgroundColor as string));
+  assert.ok(base + NEBULA_PEAK * (1 - base) <= 0.5);
+});
+
+test('the artwork is the same on every build and stays small', () => {
   assert.equal(cosmosSvg(), cosmosSvg());
   assert.notEqual(cosmosSvg(1), cosmosSvg(2));
+  assert.notEqual(nebulaSvg(1), nebulaSvg(2));
   assert.ok(cosmosTile().length < 8000);
+  assert.ok(nebulaTile().length < 2000);
 });

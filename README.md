@@ -2,7 +2,8 @@
 
 A dark, holographic theme for [Astryx](https://astryx.atmeta.com). Deep-space
 surfaces, a visible-spectrum rainbow on primary buttons, progress bars and
-selected tabs, and a `holo` card whose cosmos foil follows the pointer.
+selected tabs, and a `holo` card whose cosmos foil catches the light: it follows
+the pointer, and on a phone it sweeps as the card scrolls past.
 
 **[Try the demo](https://hmatt1.github.io/holo-theme-for-astryx/)**
 
@@ -51,8 +52,9 @@ always renders dark.
 <ClickableCard variant="holo" label="Open">…</ClickableCard>
 ```
 
-The foil shifts on hover with CSS alone. To make it follow the pointer, call
-this hook once, anywhere in your app:
+The foil shifts on hover with CSS alone. To make its light follow the pointer,
+and sweep as the page scrolls on a phone, call this hook once, anywhere in your
+app:
 
 ```tsx
 import {useHoloPointer} from '@hmatt1/holo-theme-for-astryx/pointer';
@@ -63,10 +65,14 @@ function App() {
 }
 ```
 
-One listener covers every holo card, including cards added later. It sets
-`--holo-x` and `--holo-y` at most once per frame, and the foil moves with
-`transform`. Outside React, `trackHoloPointer(root)` does the same and returns a
-function that stops it.
+One listener covers every holo card. A card under a mouse is lit where the
+mouse is. Every other card is lit by where it is on the screen, so the light
+sweeps over it as the page scrolls, and a tap moves the light to the finger.
+The hook sets `--holo-x` and `--holo-y` at most once per frame: once when it
+starts, then only after a pointer, scroll or resize event, which is also when
+it picks up a card added later. The foil moves with `transform`. Outside
+React, `trackHoloPointer(root)` does the same and returns a function that
+stops it.
 
 A holo card clips its content. If you give it a fixed `height`, put a scrolling
 element inside it.
@@ -77,9 +83,10 @@ element inside it.
 - With increased contrast on, holo cards become plain dark cards.
 - Primary button labels have at least 4.5:1 contrast along the whole gradient.
   The tests check this.
-- In the demo card, at least 99.9% of the foil's area gives secondary text 4.5:1
-  contrast at each of 49 measured pointer positions. A few tiny sparkles are
-  brighter.
+- Every colour of the foil gives card text at least 4.5:1 contrast, and the
+  clouds can only darken it. The tests check both. Only the centres of the
+  stars and glints are brighter: under 0.1% of a demo card's area at each of 49
+  measured pointer positions.
 
 ## Customize
 
@@ -92,7 +99,7 @@ import {holoTheme} from '@hmatt1/holo-theme-for-astryx/themes/holo';
 export const myTheme = defineTheme({
   name: 'my-holo',
   extends: holoTheme,
-  localTokens: {'--holo-travel': '12%'}, // a calmer foil
+  localTokens: {'--holo-travel': '12%'}, // calmer: the light moves half as far
 });
 ```
 
